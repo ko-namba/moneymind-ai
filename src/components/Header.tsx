@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import Link from "next/link";
 import { HeaderNav } from "@/components/HeaderNav";
 
@@ -20,7 +21,9 @@ export function Header() {
             <span style={{ color: "var(--mf-text-strong)" }}>Mind</span>
           </span>
         </Link>
-        <HeaderNav />
+        <Suspense fallback={null}>
+          <HeaderNav />
+        </Suspense>
       </div>
     </header>
   );

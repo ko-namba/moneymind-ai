@@ -3,9 +3,11 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { SVGProps } from "react";
+import { useLedgerHref } from "@/components/useLedgerHref";
+import type { LedgerPath } from "@/lib/expenses/year-month";
 
 type NavItem = {
-  href: string;
+  href: LedgerPath;
   label: string;
   Icon: (props: SVGProps<SVGSVGElement>) => React.ReactElement;
 };
@@ -75,6 +77,7 @@ const navItems: NavItem[] = [
 
 export function MobileNav() {
   const pathname = usePathname();
+  const hrefFor = useLedgerHref();
 
   return (
     <nav
@@ -93,7 +96,7 @@ export function MobileNav() {
           return (
             <li key={href}>
               <Link
-                href={href}
+                href={hrefFor(href)}
                 className="flex flex-col items-center justify-center gap-1 py-2.5 text-xs font-medium"
                 style={{
                   color: isActive

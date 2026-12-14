@@ -1,4 +1,4 @@
-import type { Expense, ExpenseCategory, ExpenseInput, ExpenseUpdate } from "@/types/expense";
+import type { Expense, ExpenseInput, ExpenseUpdate } from "@/types/expense";
 import type { ExpenseInputValidated } from "@/lib/validation/expense";
 
 async function parseApiError(response: Response): Promise<string> {
@@ -12,22 +12,6 @@ async function parseApiError(response: Response): Promise<string> {
     return data.error;
   }
   return "リクエストに失敗しました。";
-}
-
-export async function fetchExpenses(
-  category?: ExpenseCategory,
-): Promise<Expense[]> {
-  const url = category
-    ? `/api/expenses?category=${encodeURIComponent(category)}`
-    : "/api/expenses";
-
-  const response = await fetch(url);
-  if (!response.ok) {
-    throw new Error(await parseApiError(response));
-  }
-
-  const data: { expenses: Expense[] } = await response.json();
-  return data.expenses;
 }
 
 export async function createExpenseApi(input: ExpenseInput): Promise<Expense> {

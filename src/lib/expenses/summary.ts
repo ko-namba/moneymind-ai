@@ -41,6 +41,23 @@ export function filterExpensesByMonth(
   return expenses.filter((expense) => isInMonth(expense, year, month));
 }
 
+export function groupExpensesByCategory(
+  expenses: Expense[],
+): Map<ExpenseCategory, Expense[]> {
+  const grouped = new Map<ExpenseCategory, Expense[]>();
+
+  for (const expense of expenses) {
+    const list = grouped.get(expense.category);
+    if (list) {
+      list.push(expense);
+    } else {
+      grouped.set(expense.category, [expense]);
+    }
+  }
+
+  return grouped;
+}
+
 export type CategoryMonthlyComparison = {
   category: ExpenseCategory;
   currentAmount: number;

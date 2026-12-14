@@ -3,7 +3,10 @@
 import { useMemo } from "react";
 import { CATEGORY_COLORS } from "@/lib/expenses/chart-colors";
 import { formatYen } from "@/lib/expenses/format";
-import { calcCategoryTotals } from "@/lib/expenses/summary";
+import {
+  calcCategoryTotals,
+  groupExpensesByCategory,
+} from "@/lib/expenses/summary";
 import type { Expense, ExpenseCategory } from "@/types/expense";
 
 type CategoryBreakdownPickerProps = {
@@ -24,18 +27,10 @@ export function CategoryBreakdownPicker({
     [expenses],
   );
 
-  const expensesByCategory = useMemo(() => {
-    const map = new Map<ExpenseCategory, Expense[]>();
-    for (const expense of expenses) {
-      const list = map.get(expense.category);
-      if (list) {
-        list.push(expense);
-      } else {
-        map.set(expense.category, [expense]);
-      }
-    }
-    return map;
-  }, [expenses]);
+  const expensesByCategory = useMemo(
+    () => groupExpensesByCategory(expenses),
+    [expenses],
+  );
 
   if (categoryTotals.length === 0) {
     return null;

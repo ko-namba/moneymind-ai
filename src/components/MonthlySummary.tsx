@@ -1,5 +1,3 @@
-"use client";
-
 import { formatYen } from "@/lib/expenses/format";
 import type { MonthlyComparison } from "@/lib/expenses/summary";
 
