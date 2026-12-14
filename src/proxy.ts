@@ -11,14 +11,11 @@ function createViewerToken(): string {
   return btoa(binary).replaceAll("+", "-").replaceAll("/", "_").replaceAll("=", "");
 }
 
-function contentSecurityPolicy(nonce: string): string {
+function contentSecurityPolicy(): string {
   const isDev = process.env.NODE_ENV === "development";
-  const scriptSrc = [
-    "'self'",
-    `'nonce-${nonce}'`,
-    "'strict-dynamic'",
-    isDev ? "'unsafe-eval'" : "",
-  ]
+  // Next.js はページデータを <script> の中に書く。nonce が付かないまま
+  // strict-dynamic にすると、そのスクリプトも外部ファイルも止まり、画面が空になる。
+  const scriptSrc = ["'self'", "'unsafe-inline'", isDev ? "'unsafe-eval'" : ""]
     .filter(Boolean)
     .join(" ");
 
@@ -40,20 +37,20 @@ function contentSecurityPolicy(nonce: string): string {
 }
 
 export function proxy(request: NextRequest) {
-  const nonce = createViewerToken();
   const requestHeaders = new Headers(request.headers);
   requestHeaders.delete(VIEWER_HEADER);
 
   const existing = request.cookies.get(VIEWER_COOKIE)?.value;
   const token = isViewerToken(existing) ? existing : createViewerToken();
   requestHeaders.set(VIEWER_HEADER, token);
-  requestHeaders.set("x-nonce", nonce);
-  requestHeaders.set("Content-Security-Policy", contentSecurityPolicy(nonce));
+
+  const policy = contentSecurityPolicy();
+  requestHeaders.set("Content-Security-Policy", policy);
 
   const response = NextResponse.next({
     request: { headers: requestHeaders },
   });
-  response.headers.set("Content-Security-Policy", contentSecurityPolicy(nonce));
+  response.headers.set("Content-Security-Policy", policy);
 
   if (!isViewerToken(existing)) {
     response.cookies.set({
