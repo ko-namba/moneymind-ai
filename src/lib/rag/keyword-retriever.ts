@@ -49,9 +49,10 @@ function scoreExpense(
 /** embedding なしで動くキーワードベースの支出検索 */
 export async function retrieveRelevantExpensesByKeyword(
   query: string,
+  viewerKey: string,
   limit = 5,
 ): Promise<ChatSource[]> {
-  const expenses = await listExpenses();
+  const expenses = await listExpenses(undefined, viewerKey);
   const tokens = tokenize(query);
 
   const ranked = expenses

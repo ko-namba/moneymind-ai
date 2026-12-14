@@ -11,6 +11,7 @@
 |------|----------|------|
 | 1 | `docs/supabase/schema.sql` | テーブル作成（expenses / expense_embeddings） |
 | 2 | `docs/supabase/rag-functions.sql` | RAG ベクトル検索関数（Phase 4） |
+| 3 | `docs/supabase/security.sql` | 既存プロジェクトの保護（所有者列、回数制限、公開鍵からの遮断） |
 
 ## 2. テーブル確認
 

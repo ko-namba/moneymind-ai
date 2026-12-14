@@ -3,6 +3,25 @@ import { EXPENSE_CATEGORIES } from "@/types/expense";
 
 const dateRegex = /^\d{4}-\d{2}-\d{2}$/;
 
+function isRealCalendarDate(value: string): boolean {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  if (!match) return false;
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  const date = new Date(Date.UTC(year, month - 1, day));
+  return (
+    date.getUTCFullYear() === year &&
+    date.getUTCMonth() === month - 1 &&
+    date.getUTCDate() === day
+  );
+}
+
+const expenseDateSchema = z
+  .string()
+  .regex(dateRegex, "日付は YYYY-MM-DD 形式で入力してください。")
+  .refine(isRealCalendarDate, "実在する日付を入力してください。");
+
 export const expenseInputSchema = z.object({
   amount: z.coerce
     .number({ message: "金額は数値で入力してください。" })
@@ -16,9 +35,7 @@ export const expenseInputSchema = z.object({
     .string()
     .max(200, "メモは200文字以内で入力してください。")
     .default(""),
-  date: z
-    .string()
-    .regex(dateRegex, "日付は YYYY-MM-DD 形式で入力してください。"),
+  date: expenseDateSchema,
 });
 
 export const expenseUpdateSchema = expenseInputSchema.partial();

@@ -1,3 +1,4 @@
+import { readViewerKey } from "@/lib/auth/viewer";
 import { toAIUserMessage, toOpenAIUserMessage, isRecoverableAIError } from "@/lib/ai/errors";
 import { consumeAIRateLimit } from "@/lib/api/rate-limit";
 import {
@@ -14,14 +15,19 @@ const AI_UNAVAILABLE_MESSAGE =
   "AI 機能が一時的に利用できません。しばらく待ってから再度お試しください。";
 
 export async function POST(request: Request) {
-  if (!consumeAIRateLimit(request, "chat")) {
+  const viewerKey = await readViewerKey();
+  if (!viewerKey) {
+    return jsonError("ページを再読み込みしてから再度お試しください。", 401);
+  }
+
+  if (!(await consumeAIRateLimit(request, "chat", viewerKey))) {
     return rateLimitedResponse();
   }
 
   try {
     const body: unknown = await request.json();
     const { message, history } = chatRequestSchema.parse(body);
-    const result = await answerExpenseQuestion(message, history);
+    const result = await answerExpenseQuestion(message, history, viewerKey);
 
     return jsonOk(result);
   } catch (error) {

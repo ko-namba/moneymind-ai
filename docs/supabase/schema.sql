@@ -13,7 +13,9 @@ create table if not exists public.expenses (
   ),
   description text not null default '',
   date date not null,
-  created_at timestamptz not null default now()
+  created_at timestamptz not null default now(),
+  -- null は見本データ。値がある行は、そのブラウザだけが変更できる
+  owner_key text check (owner_key is null or owner_key ~ '^[0-9a-f]{64}$')
 );
 
 -- RAG 用ベクトルテーブル
@@ -26,6 +28,7 @@ create table if not exists public.expense_embeddings (
 );
 
 create index if not exists expenses_date_idx on public.expenses (date desc);
+create index if not exists expenses_owner_key_idx on public.expenses (owner_key);
 create index if not exists expense_embeddings_expense_id_idx
   on public.expense_embeddings (expense_id);
 
@@ -33,6 +36,7 @@ create index if not exists expense_embeddings_expense_id_idx
 -- create index expense_embeddings_embedding_idx
 --   on public.expense_embeddings using hnsw (embedding vector_cosine_ops);
 
--- RLS（API は service_role 使用のためバイパスされる）
+-- ブラウザの anon 鍵では直接読めない。
+-- 見本データ（owner_key が null）の更新と、利用者ごとの行の分離は security.sql と API で行う。
 alter table public.expenses enable row level security;
 alter table public.expense_embeddings enable row level security;

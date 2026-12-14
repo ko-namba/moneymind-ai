@@ -1,3 +1,4 @@
+import { readViewerKey } from "@/lib/auth/viewer";
 import { parseNaturalExpenseInput } from "@/lib/ai/parse-natural-expense";
 import { toAIUserMessage, toOpenAIUserMessage } from "@/lib/ai/errors";
 import { consumeAIRateLimit } from "@/lib/api/rate-limit";
@@ -14,7 +15,12 @@ const AI_UNAVAILABLE_MESSAGE =
   "AI 機能が一時的に利用できません。しばらく待ってから再度お試しください。";
 
 export async function POST(request: Request) {
-  if (!consumeAIRateLimit(request, "natural-input")) {
+  const viewerKey = await readViewerKey();
+  if (!viewerKey) {
+    return jsonError("ページを再読み込みしてから再度お試しください。", 401);
+  }
+
+  if (!(await consumeAIRateLimit(request, "natural-input", viewerKey))) {
     return rateLimitedResponse();
   }
 

@@ -38,8 +38,9 @@ function formatSourceLines(sources: SourceLine[]): string {
 export async function answerExpenseQuestionFree(
   question: string,
   sources: ChatSource[],
+  viewerKey: string,
 ): Promise<string> {
-  const expenses = await listExpenses();
+  const expenses = await listExpenses(undefined, viewerKey);
   const comparison = calcMonthlyComparison(expenses);
   const categoryComparisons = calcCategoryMonthlyComparisons(expenses);
   const currentMonthExpenses = filterExpensesByMonth(

@@ -27,14 +27,16 @@ type ExpenseJoinRow = {
 
 export async function retrieveRelevantExpenses(
   query: string,
+  viewerKey: string,
   limit = 5,
 ): Promise<ChatSource[]> {
   if (!isEmbeddingEnabled()) {
-    return retrieveRelevantExpensesByKeyword(query, limit);
+    return retrieveRelevantExpensesByKeyword(query, viewerKey, limit);
   }
 
   try {
-    await ensureExpenseEmbeddings();
+    const visible = await listExpenses(undefined, viewerKey);
+    await ensureExpenseEmbeddings(visible.map((expense) => expense.id));
 
     const queryEmbedding = await embedText(query);
     const supabase = createSupabaseAdmin();
@@ -56,7 +58,7 @@ export async function retrieveRelevantExpenses(
 
     const matches = (data ?? []) as MatchRow[];
     if (matches.length === 0) {
-      return [];
+      return retrieveRelevantExpensesByKeyword(query, viewerKey, limit);
     }
 
     const expenseIds = matches.map((row) => row.expense_id);
@@ -76,7 +78,9 @@ export async function retrieveRelevantExpenses(
       ]),
     );
 
-    return matches
+    const visibleIds = new Set(visible.map((expense) => expense.id));
+    const sources = matches
+      .filter((match) => visibleIds.has(match.expense_id))
       .map((match) => {
         const expense = expenseMap.get(match.expense_id);
         if (!expense) {
@@ -95,17 +99,23 @@ export async function retrieveRelevantExpenses(
         };
       })
       .filter((source): source is ChatSource => source !== null);
+
+    if (sources.length === 0) {
+      return retrieveRelevantExpensesByKeyword(query, viewerKey, limit);
+    }
+
+    return sources;
   } catch (error) {
     console.warn(
       "ベクトル検索に失敗したためキーワード検索に切り替えます:",
       error,
     );
-    return retrieveRelevantExpensesByKeyword(query, limit);
+    return retrieveRelevantExpensesByKeyword(query, viewerKey, limit);
   }
 }
 
-export async function buildSummaryContext(): Promise<string> {
-  const expenses = await listExpenses();
+export async function buildSummaryContext(viewerKey: string): Promise<string> {
+  const expenses = await listExpenses(undefined, viewerKey);
   const comparison = calcMonthlyComparison(expenses);
   const currentMonthExpenses = filterExpensesByMonth(
     expenses,

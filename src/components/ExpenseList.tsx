@@ -86,9 +86,11 @@ export function ExpenseList({
         </p>
       ) : (
         <ul className="divide-y mm-divider">
-          {expenses.map((expense) => (
+          {expenses.map((expense) => {
+            const canEdit = expense.mutable === true;
+            return (
             <li key={expense.id} className="py-4">
-              {editingId === expense.id ? (
+              {editingId === expense.id && canEdit ? (
                 <ExpenseEditForm
                   expense={expense}
                   onCancel={() => setEditingId(null)}
@@ -96,16 +98,17 @@ export function ExpenseList({
                 />
               ) : (
                 <div
-                  role="button"
-                  tabIndex={0}
-                  className="grid cursor-pointer grid-cols-[4rem_6.75rem_minmax(0,1fr)_auto_auto] items-center gap-x-2 text-left sm:gap-x-3"
+                  role={canEdit ? "button" : undefined}
+                  tabIndex={canEdit ? 0 : undefined}
+                  className={`grid grid-cols-[4rem_6.75rem_minmax(0,1fr)_auto_auto] items-center gap-x-2 text-left sm:gap-x-3 ${canEdit ? "cursor-pointer" : ""}`}
                   onClick={() => {
-                    if (deletingId !== expense.id) {
+                    if (canEdit && deletingId !== expense.id) {
                       setEditingId(expense.id);
                     }
                   }}
                   onKeyDown={(event) => {
                     if (
+                      canEdit &&
                       deletingId !== expense.id &&
                       (event.key === "Enter" || event.key === " ")
                     ) {
@@ -113,7 +116,11 @@ export function ExpenseList({
                       setEditingId(expense.id);
                     }
                   }}
-                  aria-label={`${expense.category} ${formatYen(expense.amount)} を編集`}
+                  aria-label={
+                    canEdit
+                      ? `${expense.category} ${formatYen(expense.amount)} を編集`
+                      : undefined
+                  }
                 >
                   {onCategorySelect ? (
                     <button
@@ -152,21 +159,26 @@ export function ExpenseList({
                     {formatYen(expense.amount)}
                   </span>
 
-                  <button
-                    type="button"
-                    onClick={(event) => {
-                      event.stopPropagation();
-                      void handleDelete(expense.id);
-                    }}
-                    disabled={deletingId === expense.id}
-                    className="mm-btn-danger justify-self-end"
-                  >
-                    {deletingId === expense.id ? "削除中..." : "削除"}
-                  </button>
+                  {canEdit ? (
+                    <button
+                      type="button"
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        void handleDelete(expense.id);
+                      }}
+                      disabled={deletingId === expense.id}
+                      className="mm-btn-danger justify-self-end"
+                    >
+                      {deletingId === expense.id ? "削除中..." : "削除"}
+                    </button>
+                  ) : (
+                    <span />
+                  )}
                 </div>
               )}
             </li>
-          ))}
+            );
+          })}
         </ul>
       )}
     </div>

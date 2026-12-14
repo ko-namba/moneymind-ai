@@ -7,6 +7,7 @@ import { RunnableSequence } from "@langchain/core/runnables";
 import { ChatOpenAI } from "@langchain/openai";
 import { answerExpenseQuestionWithGemini } from "@/lib/rag/chat-gemini";
 import { answerExpenseQuestionFree } from "@/lib/rag/chat-free";
+import { EXPENSE_ASSISTANT_RULES, buildUntrustedUserBlock } from "@/lib/rag/prompt";
 import {
   buildRetrievedContext,
   buildSummaryContext,
@@ -14,52 +15,22 @@ import {
 } from "@/lib/rag/retriever";
 import type { ChatHistoryItem, ChatResponse } from "@/types/chat";
 
-const SYSTEM_PROMPT = `あなたは MoneyMind の家計簿 AI アシスタントです。
-ユーザーの質問に、提供された「家計サマリー」と「引用元の支出データ」だけに基づいて日本語で答えてください。
-
-ルール:
-- 引用元にない数値や事実は推測しない
-- 根拠が弱い場合は「登録データからは断定できません」と述べる
-- カテゴリ別の増減や具体的な支出例を示す
-- 簡潔で分かりやすい口調（3〜8文程度）
-- 回答本文に [引用1] のような番号は付けない（引用元は別 UI で表示される）`;
-
-function formatHistory(history: ChatHistoryItem[]): string {
-  if (history.length === 0) {
-    return "（なし）";
-  }
-
-  return history
-    .slice(-6)
-    .map((item) => `${item.role === "user" ? "ユーザー" : "AI"}: ${item.content}`)
-    .join("\n");
-}
-
 async function answerExpenseQuestionWithOpenAI(
   question: string,
   history: ChatHistoryItem[],
   sources: Awaited<ReturnType<typeof retrieveRelevantExpenses>>,
   summaryContext: string,
 ): Promise<string> {
-  const retrievedContext = buildRetrievedContext(sources);
-  const historyContext = formatHistory(history);
+  const userBlock = buildUntrustedUserBlock({
+    summaryContext,
+    retrievedContext: buildRetrievedContext(sources),
+    history,
+    question,
+  }).replaceAll("{", "{{").replaceAll("}", "}}");
 
   const prompt = ChatPromptTemplate.fromMessages([
-    ["system", SYSTEM_PROMPT],
-    [
-      "human",
-      `## 家計サマリー
-{summaryContext}
-
-## 関連する支出データ（引用元）
-{retrievedContext}
-
-## これまでの会話
-{historyContext}
-
-## 質問
-{question}`,
-    ],
+    ["system", EXPENSE_ASSISTANT_RULES],
+    ["human", userBlock],
   ]);
 
   const model = new ChatOpenAI({
@@ -73,12 +44,7 @@ async function answerExpenseQuestionWithOpenAI(
     new StringOutputParser(),
   ]);
 
-  return chain.invoke({
-    summaryContext,
-    retrievedContext,
-    historyContext,
-    question,
-  });
+  return chain.invoke({});
 }
 
 async function generateAnswer(
@@ -86,6 +52,7 @@ async function generateAnswer(
   history: ChatHistoryItem[],
   sources: Awaited<ReturnType<typeof retrieveRelevantExpenses>>,
   summaryContext: string,
+  viewerKey: string,
 ): Promise<string> {
   const provider = getAIProvider();
   const attempts: Array<() => Promise<string>> = [];
@@ -130,22 +97,23 @@ async function generateAnswer(
     }
   }
 
-  return answerExpenseQuestionFree(question, sources);
+  return answerExpenseQuestionFree(question, sources, viewerKey);
 }
 
 export async function answerExpenseQuestion(
   question: string,
   history: ChatHistoryItem[] = [],
+  viewerKey: string,
 ): Promise<ChatResponse> {
   const [sources, summaryContext] = await Promise.all([
-    retrieveRelevantExpenses(question),
-    buildSummaryContext(),
+    retrieveRelevantExpenses(question, viewerKey),
+    buildSummaryContext(viewerKey),
   ]);
 
   const provider = getAIProvider();
 
   if (provider === "free") {
-    const answer = await answerExpenseQuestionFree(question, sources);
+    const answer = await answerExpenseQuestionFree(question, sources, viewerKey);
     return { answer, sources };
   }
 
@@ -155,6 +123,7 @@ export async function answerExpenseQuestion(
       history,
       sources,
       summaryContext,
+      viewerKey,
     );
 
     if (sources.length === 0) {
@@ -171,7 +140,7 @@ export async function answerExpenseQuestion(
       sources,
     };
   } catch {
-    const answer = await answerExpenseQuestionFree(question, sources);
+    const answer = await answerExpenseQuestionFree(question, sources, viewerKey);
     return { answer, sources };
   }
 }

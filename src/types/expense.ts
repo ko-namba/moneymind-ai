@@ -16,6 +16,8 @@ export type Expense = {
   description: string;
   date: string;
   created_at: string;
+  /** このブラウザが登録した行だけ true。見本データは変更できない */
+  mutable?: boolean;
 };
 
 export type ExpenseInput = {

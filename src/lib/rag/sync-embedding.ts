@@ -32,17 +32,27 @@ export async function syncExpenseEmbedding(
   }
 }
 
-export async function ensureExpenseEmbeddings(): Promise<number> {
+export async function ensureExpenseEmbeddings(expenseIds?: string[]): Promise<number> {
   if (!isEmbeddingEnabled()) {
+    return 0;
+  }
+
+  if (expenseIds && expenseIds.length === 0) {
     return 0;
   }
 
   const supabase = createSupabaseAdmin();
 
-  const { data, error } = await supabase
+  let query = supabase
     .from("expense_embeddings")
     .select("id, content")
     .is("embedding", null);
+
+  if (expenseIds) {
+    query = query.in("expense_id", expenseIds);
+  }
+
+  const { data, error } = await query;
 
   if (error) {
     throw new Error(`embedding の取得に失敗しました: ${error.message}`);
